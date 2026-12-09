@@ -62,6 +62,14 @@ class TestSvgdim(unittest.TestCase):
         self.assertEqual(parse_length("10furlongs"), (None, "furlongs"))
         self.assertEqual(parse_length("50%"), (None, "%"))
 
+    def test_scale_to_width(self):
+        from svgdim import scale_to_width
+        info = svg_dimensions_from_text('<svg viewBox="0 0 300 150"></svg>')
+        scaled = scale_to_width(info, 600)
+        self.assertEqual((scaled.width_px, scaled.height_px), (600.0, 300.0))
+        with self.assertRaises(SvgDimError):
+            scale_to_width(info, 0)
+
     def test_cli_file_and_json(self):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "icon.svg"

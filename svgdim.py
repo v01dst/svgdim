@@ -8,7 +8,7 @@ import xml.etree.ElementTree as ET
 from dataclasses import dataclass
 from pathlib import Path
 
-__version__ = "0.1.0"
+__version__ = "0.2.0"
 __all__ = [
     "SvgInfo", "SvgDimError", "svg_dimensions", "svg_dimensions_from_text",
     "parse_length", "main", "__version__",
@@ -112,6 +112,15 @@ def svg_dimensions_from_text(text):
     return _info_from_root(root)
 
 
+def scale_to_width(info, target_width):
+    """Return a copy of `info` scaled so its width is `target_width` px."""
+    if target_width is None or float(target_width) <= 0:
+        raise SvgDimError("target width must be positive")
+    factor = float(target_width) / info.width_px
+    return SvgInfo(float(target_width), info.height_px * factor,
+                   info.view_box, info.width_raw, info.height_raw, info.path)
+
+
 def svg_dimensions(path):
     path = Path(path)
     info = svg_dimensions_from_text(path.read_bytes())
@@ -135,6 +144,8 @@ def main(argv=None):
     p = argparse.ArgumentParser(prog="svgdim", description=__doc__)
     p.add_argument("paths", nargs="+", help="SVG files or directories")
     p.add_argument("--json", action="store_true", help="JSON output")
+    p.add_argument("--target-width", type=float, default=None,
+                   help="scale heights to this target width in px")
     args = p.parse_args(argv)
     files = _collect(args.paths)
     if not files:
@@ -144,6 +155,8 @@ def main(argv=None):
     for f in files:
         try:
             info = svg_dimensions(f)
+            if args.target_width is not None:
+                info = scale_to_width(info, args.target_width)
         except (OSError, SvgDimError) as exc:
             errors += 1
             print(f"{f}: error: {exc}", file=sys.stderr)
